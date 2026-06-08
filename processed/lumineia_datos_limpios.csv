@@ -1,0 +1,7 @@
+id_usuario,nombre,fecha,agente_ia,consulta,tiempo_respuesta_seg,tipo_entrada
+1,Uriel,2026-06-01,GPT-5,¿Cómo organizo mi día?,120.0,voz
+2,Vanessa,2026-06-01,Gemini,Crear reporte,85.0,texto
+3,No especificado,2026-06-02,DeepSeek,Analizar datos,110.0,voz
+4,Miguel,2026-06-02,GPT-5,No especificado,140.0,texto
+5,Andrea,No especificado,Gemini,Generar resumen,95.0,No especificado
+6,Carlos,2026-06-03,No especificado,Ayuda con proyecto,110.0,voz

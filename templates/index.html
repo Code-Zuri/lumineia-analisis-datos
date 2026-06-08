@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Centro Analítico LumineIA</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+</head>
+<body>
+
+<aside class="sidebar">
+    <div class="brand">
+        <div class="logo-mark">L</div>
+        <div class="logo-text">
+            <div class="logo-name">LumineIA</div>
+            <div class="logo-sub">Centro Analítico</div>
+        </div>
+    </div>
+
+    <nav class="nav-main">
+        <a href="#resumen" class="nav-item active">
+            <i class="ph ph-squares-four"></i>
+            <span>Resumen BD</span>
+        </a>
+        <a href="#etl" class="nav-item">
+            <i class="ph ph-arrows-left-right"></i>
+            <span>ETL</span>
+        </a>
+        <a href="#calidad-original" class="nav-item">
+            <i class="ph ph-warning-circle"></i>
+            <span>Calidad original</span>
+        </a>
+        <a href="#calidad" class="nav-item">
+            <i class="ph ph-check-circle"></i>
+            <span>Calidad final</span>
+        </a>
+        <a href="#warehouse" class="nav-item">
+            <i class="ph ph-database"></i>
+            <span>Data Warehouse</span>
+        </a>
+        <a href="#mineria" class="nav-item">
+            <i class="ph ph-chart-scatter"></i>
+            <span>Minería de datos</span>
+        </a>
+        <a href="#descarga" class="nav-item">
+            <i class="ph ph-download-simple"></i>
+            <span>Descarga</span>
+        </a>
+    </nav>
+
+    <div class="nav-footer">
+        <div class="user-mini">
+            <div class="user-avatar">A</div>
+            <div class="user-info">
+                <div class="user-name">Admin</div>
+                <div class="user-role">Analista</div>
+            </div>
+        </div>
+    </div>
+</aside>
+
+<main class="main">
+    <header class="topbar">
+        <div class="breadcrumb">
+            <span>Dashboard</span>
+            <i class="ph ph-caret-right"></i>
+            <span class="current">Centro Analítico</span>
+        </div>
+        <div class="topbar-actions">
+            <button class="btn-icon">
+                <i class="ph ph-bell"></i>
+                <span class="badge">2</span>
+            </button>
+            <button class="btn-icon">
+                <i class="ph ph-gear"></i>
+            </button>
+        </div>
+    </header>
+
+    <section class="hero">
+        <div class="hero-content">
+            <h1>Centro Analítico de LumineIA</h1>
+            <p>Dashboard independiente desarrollado para analizar los datos reales de la base de datos lumineia_db.</p>
+        </div>
+        <div class="hero-visual">
+            <div class="stat-pill">
+                <i class="ph ph-trend-up"></i>
+                <span>En línea</span>
+            </div>
+        </div>
+    </section>
+
+    <section class="card upload-section">
+        <div class="card-header">
+            <h2>Cargar conjunto de datos</h2>
+            <p class="card-desc">Analiza una tabla real de MySQL o carga un archivo externo CSV/Excel.</p>
+        </div>
+
+        <form method="POST" enctype="multipart/form-data" class="form-row">
+            <div class="form-group">
+                <label>Fuente de datos</label>
+                <div class="select-wrap">
+                    <i class="ph ph-hard-drives"></i>
+                    <select name="source">
+                        <option value="database">Base de datos lumineia_db</option>
+                        <option value="file">Archivo CSV o Excel</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Tabla de la base de datos</label>
+                <div class="select-wrap">
+                    <i class="ph ph-table"></i>
+                    <select name="table_name">
+                        {% for table in tables %}
+                            <option value="{{ table }}">{{ table }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Archivo opcional</label>
+                <div class="file-input">
+                    <input type="file" name="file" accept=".csv,.xlsx" id="fileInput">
+                    <label for="fileInput" class="file-label">
+                        <i class="ph ph-upload-simple"></i>
+                        <span>Seleccionar archivo</span>
+                    </label>
+                </div>
+            </div>
+
+            <button type="submit" class="btn-primary">
+                <i class="ph ph-play"></i>
+                Procesar datos
+            </button>
+        </form>
+
+        {% if error %}
+            <div class="alert alert-error">
+                <i class="ph ph-warning-circle"></i>
+                <span>{{ error }}</span>
+            </div>
+        {% endif %}
+    </section>
+
+    <section id="resumen" class="card">
+        <div class="card-header">
+            <h2>Resumen general de la base de datos</h2>
+        </div>
+
+        {% if db_summary %}
+            <div class="table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Tabla</th>
+                            <th>Registros</th>
+                            <th>Columnas</th>
+                            <th>Duplicados</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in db_summary %}
+                        <tr>
+                            <td>
+                                <div class="cell-with-icon">
+                                    <i class="ph ph-table"></i>
+                                    <span>{{ item.table }}</span>
+                                </div>
+                            </td>
+                            <td>{{ item.rows }}</td>
+                            <td>{{ item.columns }}</td>
+                            <td>
+                                {% if item.duplicates > 0 %}
+                                    <span class="tag tag-warning">{{ item.duplicates }}</span>
+                                {% else %}
+                                    <span class="tag tag-success">0</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="status-dot active"></span>
+                                <span>Activo</span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if db_chart %}
+                <div id="dbChart" class="chart-area"></div>
+            {% endif %}
+        {% else %}
+            <div class="empty-state">
+                <i class="ph ph-database"></i>
+                <p>No se pudo conectar con la base de datos o no existen tablas registradas.</p>
+            </div>
+        {% endif %}
+    </section>
+
+    {% if uploaded %}
+
+    <section id="etl" class="metrics-row">
+        <div class="metric-card">
+            <div class="metric-icon">
+                <i class="ph ph-file-text"></i>
+            </div>
+            <div class="metric-info">
+                <span class="metric-label">Fuente analizada</span>
+                <strong class="metric-value">{{ filename }}</strong>
+            </div>
+        </div>
+
+        <div class="metric-card">
+            <div class="metric-icon">
+                <i class="ph ph-rows"></i>
+            </div>
+            <div class="metric-info">
+                <span class="metric-label">Registros originales</span>
+                <strong class="metric-value">{{ rows_raw }}</strong>
+            </div>
+        </div>
+
+        <div class="metric-card">
+            <div class="metric-icon accent">
+                <i class="ph ph-check-circle"></i>
+            </div>
+            <div class="metric-info">
+                <span class="metric-label">Registros limpios</span>
+                <strong class="metric-value accent-text">{{ rows_clean }}</strong>
+            </div>
+        </div>
+
+        <div class="metric-card">
+            <div class="metric-icon danger">
+                <i class="ph ph-trash"></i>
+            </div>
+            <div class="metric-info">
+                <span class="metric-label">Duplicados eliminados</span>
+                <strong class="metric-value danger-text">{{ duplicates_removed }}</strong>
+            </div>
+        </div>
+    </section>
+
+    {% if lumineia_metrics %}
+    <section class="metrics-row">
+        {% for metric in lumineia_metrics %}
+        <div class="metric-card compact">
+            <span class="metric-label">{{ metric.title }}</span>
+            <strong class="metric-value">{{ metric.value }}</strong>
+            <div class="metric-trend">
+                <i class="ph ph-trend-up"></i>
+            </div>
+        </div>
+        {% endfor %}
+    </section>
+    {% endif %}
+
+    <section id="calidad-original" class="card">
+        <div class="card-header">
+            <h2>Calidad de datos original antes de limpieza</h2>
+            <p class="card-desc">Esta tabla muestra los nulos, únicos y calidad antes de aplicar el proceso ETL.</p>
+        </div>
+
+        <div class="quality-stats">
+            <div class="quality-stat">
+                <div class="quality-icon danger">
+                    <i class="ph ph-warning-circle"></i>
+                </div>
+                <div class="quality-info">
+                    <span class="quality-label">Nulos originales</span>
+                    <strong class="quality-value danger-text">{{ original_total_nulls }}</strong>
+                </div>
+            </div>
+
+            <div class="quality-stat">
+                <div class="quality-icon">
+                    <i class="ph ph-trash"></i>
+                </div>
+                <div class="quality-info">
+                    <span class="quality-label">Duplicados detectados</span>
+                    <strong class="quality-value">{{ duplicates_removed }}</strong>
+                </div>
+            </div>
+
+            <div class="quality-stat">
+                <div class="quality-icon purple">
+                    <i class="ph ph-gauge"></i>
+                </div>
+                <div class="quality-info">
+                    <span class="quality-label">Calidad inicial</span>
+                    <strong class="quality-value purple-text">{{ original_quality_score }}%</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Columna</th>
+                        <th>Tipo</th>
+                        <th>Nulos</th>
+                        <th>Únicos</th>
+                        <th>% Nulos</th>
+                        <th>Calidad</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in original_quality_report %}
+                    <tr>
+                        <td>
+                            <div class="cell-with-icon">
+                                <i class="ph ph-cube"></i>
+                                <span>{{ item.columna }}</span>
+                            </div>
+                        </td>
+                        <td><span class="type-badge">{{ item.tipo }}</span></td>
+                        <td>{{ item.nulos }}</td>
+                        <td>{{ item.unicos }}</td>
+                        <td>
+                            <div class="progress-cell">
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: {{ item.porcentaje_nulos }}%"></div>
+                                </div>
+                                <span>{{ item.porcentaje_nulos }}%</span>
+                            </div>
+                        </td>
+                        <td>
+                            {% if item.porcentaje_nulos|float == 0 %}
+                                <span class="tag tag-success">Óptima</span>
+                            {% elif item.porcentaje_nulos|float <= 10 %}
+                                <span class="tag tag-warning">Buena</span>
+                            {% elif item.porcentaje_nulos|float <= 25 %}
+                                <span class="tag tag-warning">Regular</span>
+                            {% else %}
+                                <span class="tag tag-danger">Crítica</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if original_quality_chart %}
+            <div id="originalQualityChart" class="chart-area"></div>
+        {% endif %}
+    </section>
+
+    <section class="card">
+        <div class="card-header">
+            <h2>Proceso ETL aplicado a LumineIA</h2>
+        </div>
+
+        <div class="timeline-modern">
+            <div class="timeline-step">
+                <div class="timeline-marker">
+                    <div class="timeline-dot"></div>
+                    <div class="timeline-line"></div>
+                </div>
+                <div class="timeline-content">
+                    <div class="timeline-badge">
+                        <i class="ph ph-download-simple"></i>
+                        <span>01</span>
+                    </div>
+                    <h3>Extracción</h3>
+                    <p>Los datos se obtienen desde MySQL mediante la base lumineia_db o desde archivos CSV/Excel como fuentes externas.</p>
+                </div>
+            </div>
+
+            <div class="timeline-step">
+                <div class="timeline-marker">
+                    <div class="timeline-dot active"></div>
+                    <div class="timeline-line"></div>
+                </div>
+                <div class="timeline-content">
+                    <div class="timeline-badge accent">
+                        <i class="ph ph-arrows-clockwise"></i>
+                        <span>02</span>
+                    </div>
+                    <h3>Transformación</h3>
+                    <p>Se normalizan nombres de columnas, se eliminan duplicados, se corrigen datos vacíos y se preparan las variables para análisis.</p>
+                </div>
+            </div>
+
+            <div class="timeline-step">
+                <div class="timeline-marker">
+                    <div class="timeline-dot completed"></div>
+                </div>
+                <div class="timeline-content">
+                    <div class="timeline-badge success">
+                        <i class="ph ph-upload-simple"></i>
+                        <span>03</span>
+                    </div>
+                    <h3>Carga</h3>
+                    <p>Se genera un archivo limpio llamado lumineia_datos_limpios.csv listo para análisis, minería de datos y documentación académica.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="card-header flex-between">
+            <h2>Vista previa de datos limpios</h2>
+            <span class="record-count">{{ rows_clean }} registros</span>
+        </div>
+        <div class="table-container">
+            {{ preview | safe }}
+        </div>
+    </section>
+
+    <section id="calidad" class="card">
+        <div class="card-header">
+            <h2>Calidad de datos después del ETL</h2>
+            <p class="card-desc">Esta tabla muestra la calidad final después de limpiar nulos, normalizar columnas y eliminar duplicados.</p>
+        </div>
+
+        <div class="quality-stats">
+            <div class="quality-stat">
+                <div class="quality-icon">
+                    <i class="ph ph-columns"></i>
+                </div>
+                <div class="quality-info">
+                    <span class="quality-label">Columnas totales</span>
+                    <strong class="quality-value">{{ columns }}</strong>
+                </div>
+            </div>
+
+            <div class="quality-stat">
+                <div class="quality-icon accent">
+                    <i class="ph ph-check-circle"></i>
+                </div>
+                <div class="quality-info">
+                    <span class="quality-label">Nulos finales</span>
+                    <strong class="quality-value accent-text">{{ clean_total_nulls }}</strong>
+                </div>
+            </div>
+
+            <div class="quality-stat">
+                <div class="quality-icon purple">
+                    <i class="ph ph-gauge"></i>
+                </div>
+                <div class="quality-info">
+                    <span class="quality-label">Calidad final</span>
+                    <strong class="quality-value purple-text">{{ clean_quality_score }}%</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="quality-stats">
+            <div class="quality-stat">
+                <div class="quality-icon accent">
+                    <i class="ph ph-hash"></i>
+                </div>
+                <div class="quality-info">
+                    <span class="quality-label">Variables numéricas</span>
+                    <strong class="quality-value accent-text">{{ numeric_columns }}</strong>
+                </div>
+            </div>
+
+            <div class="quality-stat">
+                <div class="quality-icon purple">
+                    <i class="ph ph-text-t"></i>
+                </div>
+                <div class="quality-info">
+                    <span class="quality-label">Variables categóricas</span>
+                    <strong class="quality-value purple-text">{{ categorical_columns }}</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Columna</th>
+                        <th>Tipo</th>
+                        <th>Nulos</th>
+                        <th>Únicos</th>
+                        <th>% Nulos</th>
+                        <th>Calidad</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in clean_quality_report %}
+                    <tr>
+                        <td>
+                            <div class="cell-with-icon">
+                                <i class="ph ph-cube"></i>
+                                <span>{{ item.columna }}</span>
+                            </div>
+                        </td>
+                        <td><span class="type-badge">{{ item.tipo }}</span></td>
+                        <td>{{ item.nulos }}</td>
+                        <td>{{ item.unicos }}</td>
+                        <td>
+                            <div class="progress-cell">
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: {{ item.porcentaje_nulos }}%"></div>
+                                </div>
+                                <span>{{ item.porcentaje_nulos }}%</span>
+                            </div>
+                        </td>
+                        <td>
+                            {% if item.porcentaje_nulos|float == 0 %}
+                                <span class="tag tag-success">Óptima</span>
+                            {% elif item.porcentaje_nulos|float <= 10 %}
+                                <span class="tag tag-warning">Buena</span>
+                            {% elif item.porcentaje_nulos|float <= 25 %}
+                                <span class="tag tag-warning">Regular</span>
+                            {% else %}
+                                <span class="tag tag-danger">Crítica</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if clean_quality_chart %}
+            <div id="cleanQualityChart" class="chart-area"></div>
+        {% endif %}
+    </section>
+
+    <section id="warehouse" class="card">
+        <div class="card-header">
+            <h2>Modelo de Data Warehouse para LumineIA</h2>
+        </div>
+
+        <div class="warehouse-layout">
+            <div class="warehouse-card fact">
+                <div class="warehouse-header">
+                    <div class="warehouse-icon">
+                        <i class="ph ph-star"></i>
+                    </div>
+                    <h3>Tabla de hechos: interacciones</h3>
+                </div>
+                <ul class="warehouse-list">
+                    <li><i class="ph ph-hash"></i>ID de interacción</li>
+                    <li><i class="ph ph-user"></i>ID de usuario</li>
+                    <li><i class="ph ph-chat"></i>ID de conversación</li>
+                    <li><i class="ph ph-robot"></i>ID de agente IA</li>
+                    <li><i class="ph ph-chat-text"></i>Mensaje o solicitud</li>
+                    <li><i class="ph ph-chat-centered-text"></i>Respuesta generada</li>
+                    <li><i class="ph ph-calendar"></i>Fecha y hora</li>
+                    <li><i class="ph ph-microphone"></i>Tipo de entrada: voz o texto</li>
+                </ul>
+            </div>
+
+            <div class="warehouse-card dims">
+                <div class="warehouse-header">
+                    <div class="warehouse-icon accent">
+                        <i class="ph ph-circles-four"></i>
+                    </div>
+                    <h3>Dimensiones</h3>
+                </div>
+                <div class="dims-grid">
+                    <div class="dim-item"><i class="ph ph-user-circle"></i><span>Dimensión usuario</span></div>
+                    <div class="dim-item"><i class="ph ph-robot"></i><span>Dimensión agente IA</span></div>
+                    <div class="dim-item"><i class="ph ph-calendar-blank"></i><span>Dimensión fecha</span></div>
+                    <div class="dim-item"><i class="ph ph-chat-circle-text"></i><span>Dimensión conversación</span></div>
+                    <div class="dim-item"><i class="ph ph-hand-tap"></i><span>Dimensión tipo de interacción</span></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="mineria" class="card">
+        <div class="card-header">
+            <h2>Minería de datos aplicada</h2>
+            <p class="card-desc">Observa patrones de comportamiento, distribución de variables, actividad temporal y relaciones entre variables numéricas.</p>
+        </div>
+
+        <div class="charts-grid">
+            {% if category_chart %}
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3>Distribución categórica</h3>
+                    <span class="chart-tag">Variable: {{ category_column }}</span>
+                </div>
+                <div id="categoryChart"></div>
+            </div>
+            {% endif %}
+
+            {% if numeric_chart %}
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3>Relación entre variables numéricas</h3>
+                </div>
+                <div id="numericChart"></div>
+            </div>
+            {% endif %}
+
+            {% if activity_chart %}
+            <div class="chart-card wide">
+                <div class="chart-header">
+                    <h3>Actividad temporal</h3>
+                    <span class="chart-tag">Columna: {{ date_column }}</span>
+                </div>
+                <div id="activityChart"></div>
+            </div>
+            {% endif %}
+        </div>
+    </section>
+
+    <section id="descarga" class="card download-card">
+        <div class="download-content">
+            <div class="download-icon">
+                <i class="ph ph-file-csv"></i>
+            </div>
+            <div class="download-info">
+                <h2>Descarga de datos limpios</h2>
+                <p>El archivo exportado puede ser usado como evidencia del proceso ETL y como conjunto de datos limpio para prácticas de análisis y minería.</p>
+            </div>
+            <a class="btn-primary btn-large" href="/download">
+                <i class="ph ph-download-simple"></i>
+                Descargar CSV limpio
+            </a>
+        </div>
+    </section>
+
+    {% endif %}
+
+</main>
+
+<script>
+    {% if db_chart %}
+        const dbChart = {{ db_chart | safe }};
+        Plotly.newPlot("dbChart", dbChart.data, dbChart.layout);
+    {% endif %}
+
+    {% if uploaded and original_quality_chart %}
+        const originalQualityChart = {{ original_quality_chart | safe }};
+        Plotly.newPlot("originalQualityChart", originalQualityChart.data, originalQualityChart.layout);
+    {% endif %}
+
+    {% if uploaded and clean_quality_chart %}
+        const cleanQualityChart = {{ clean_quality_chart | safe }};
+        Plotly.newPlot("cleanQualityChart", cleanQualityChart.data, cleanQualityChart.layout);
+    {% endif %}
+
+    {% if uploaded and category_chart %}
+        const categoryChart = {{ category_chart | safe }};
+        Plotly.newPlot("categoryChart", categoryChart.data, categoryChart.layout);
+    {% endif %}
+
+    {% if uploaded and numeric_chart %}
+        const numericChart = {{ numeric_chart | safe }};
+        Plotly.newPlot("numericChart", numericChart.data, numericChart.layout);
+    {% endif %}
+
+    {% if uploaded and activity_chart %}
+        const activityChart = {{ activity_chart | safe }};
+        Plotly.newPlot("activityChart", activityChart.data, activityChart.layout);
+    {% endif %}
+</script>
+
+</body>
+</html>git
